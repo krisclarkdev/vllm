@@ -21,6 +21,7 @@ from vllm.model_executor.warmup.attention_warmup import (
 from vllm.model_executor.warmup.b12x_warmup import b12x_warmup
 from vllm.model_executor.warmup.cutedsl_warmup import cutedsl_warmup
 from vllm.model_executor.warmup.deep_gemm_warmup import deep_gemm_warmup
+from vllm.model_executor.warmup.exl3_triton_warmup import exl3_triton_warmup
 from vllm.model_executor.warmup.flashinfer_autotune_cache import (
     resolve_flashinfer_autotune_v2_root,
     resolve_rank_flashinfer_autotune_file,
@@ -193,6 +194,10 @@ def kernel_warmup(worker: "Worker", *, process_local_only: bool = False):
             "JIT kernel warmup finished in %.2fs.",
             time.perf_counter() - jit_warmup_start,
         )
+
+    # Soft-import EXL3 Triton fallthrough (had_in / gemm / had_out). No-op if
+    # the plugin is absent. Must run before activate_jit_monitor.
+    exl3_triton_warmup(worker)
 
     qwen_triton_warmup(worker.model_runner, worker.vllm_config.model_config)
     qwen_vl_triton_warmup(worker.model_runner)
